@@ -97,26 +97,245 @@
         </section>
       </div>
 
-      <!-- Cart Section -->
+      <!-- Enhanced Cart Section with Payment Methods -->
       <div id="cartSection" class="hidden">
-        <section class="py-20 min-h-[60dvh]">
+        <section class="py-20">
           <div class="max-w-4xl mx-auto px-4">
             <h2 class="text-3xl font-bold text-center mb-12 text-gray-800">Keranjang Belanja</h2>
+
+            <!-- Cart Items -->
             <div id="cartItems" class="space-y-4 mb-8">
               <p class="text-center text-gray-500">Keranjang Anda kosong</p>
             </div>
-            <div class="bg-white p-6 rounded-lg shadow-md">
-              <div class="flex justify-between items-center mb-4">
-                <span class="text-xl font-semibold">Total:</span>
-                <span id="cartTotal" class="text-2xl font-bold text-purple-600">Rp 0</span>
+
+            <!-- Checkout Summary -->
+            <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+              <!-- Order Summary -->
+              <div class="border-b pb-4 mb-4">
+                <h3 class="text-lg font-semibold mb-3 text-gray-800">Ringkasan Pesanan</h3>
+                <div class="flex justify-between items-center mb-2">
+                  <span class="text-gray-600">Subtotal:</span>
+                  <span id="subtotal" class="text-gray-800">Rp 0</span>
+                </div>
+                <div class="flex justify-between items-center mb-2">
+                  <span class="text-gray-600">Ongkos Kirim:</span>
+                  <span id="shippingCost" class="text-gray-800">Rp 15.000</span>
+                </div>
+                <div class="flex justify-between items-center mb-2">
+                  <span class="text-gray-600">Pajak (11%):</span>
+                  <span id="taxAmount" class="text-gray-800">Rp 0</span>
+                </div>
+                <div class="flex justify-between items-center text-xl font-bold border-t pt-2">
+                  <span>Total:</span>
+                  <span id="cartTotal" class="text-purple-600">Rp 0</span>
+                </div>
               </div>
+
+              <!-- Payment Method Selection -->
+              <div class="mb-6" id="paymentSection" style="display: none">
+                <h3 class="text-lg font-semibold mb-4 text-gray-800">Pilih Metode Pembayaran</h3>
+                <div class="space-y-3">
+                  <!-- Credit/Debit Cards -->
+                  <div
+                    class="border rounded-lg p-4 hover:border-purple-300 cursor-pointer payment-option"
+                    onclick="selectPayment('card')"
+                  >
+                    <div class="flex items-center">
+                      <input type="radio" name="payment" id="card" value="card" class="mr-3" />
+                      <div class="flex items-center space-x-3">
+                        <i class="fas fa-credit-card text-blue-600 text-xl"></i>
+                        <div>
+                          <label for="card" class="font-medium cursor-pointer">Kartu Kredit/Debit</label>
+                          <p class="text-sm text-gray-500">Visa, Mastercard, BCA, Mandiri</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- E-Wallet -->
+                  <div
+                    class="border rounded-lg p-4 hover:border-purple-300 cursor-pointer payment-option"
+                    onclick="selectPayment('ewallet')"
+                  >
+                    <div class="flex items-center">
+                      <input type="radio" name="payment" id="ewallet" value="ewallet" class="mr-3" />
+                      <div class="flex items-center space-x-3">
+                        <i class="fas fa-mobile-alt text-green-600 text-xl"></i>
+                        <div>
+                          <label for="ewallet" class="font-medium cursor-pointer">E-Wallet</label>
+                          <p class="text-sm text-gray-500">GoPay, OVO, DANA, ShopeePay</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Bank Transfer -->
+                  <div
+                    class="border rounded-lg p-4 hover:border-purple-300 cursor-pointer payment-option"
+                    onclick="selectPayment('transfer')"
+                  >
+                    <div class="flex items-center">
+                      <input type="radio" name="payment" id="transfer" value="transfer" class="mr-3" />
+                      <div class="flex items-center space-x-3">
+                        <i class="fas fa-university text-purple-600 text-xl"></i>
+                        <div>
+                          <label for="transfer" class="font-medium cursor-pointer">Transfer Bank</label>
+                          <p class="text-sm text-gray-500">BCA, BNI, BRI, Mandiri</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- COD -->
+                  <div
+                    class="border rounded-lg p-4 hover:border-purple-300 cursor-pointer payment-option"
+                    onclick="selectPayment('cod')"
+                  >
+                    <div class="flex items-center">
+                      <input type="radio" name="payment" id="cod" value="cod" class="mr-3" />
+                      <div class="flex items-center space-x-3">
+                        <i class="fas fa-money-bill-wave text-orange-600 text-xl"></i>
+                        <div>
+                          <label for="cod" class="font-medium cursor-pointer">Bayar di Tempat (COD)</label>
+                          <p class="text-sm text-gray-500">Bayar saat barang sampai</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Payment Details -->
+                <div id="paymentDetails" class="mt-4 p-4 bg-gray-50 rounded-lg hidden">
+                  <div id="cardDetails" class="payment-detail hidden">
+                    <h4 class="font-medium mb-3">Detail Kartu</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <input type="text" placeholder="Nomor Kartu" class="w-full p-3 border rounded-lg" />
+                      <input type="text" placeholder="Nama Pemegang Kartu" class="w-full p-3 border rounded-lg" />
+                      <input type="text" placeholder="MM/YY" class="w-full p-3 border rounded-lg" />
+                      <input type="text" placeholder="CVV" class="w-full p-3 border rounded-lg" />
+                    </div>
+                  </div>
+
+                  <div id="ewalletDetails" class="payment-detail hidden">
+                    <h4 class="font-medium mb-3">Pilih E-Wallet</h4>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      <button
+                        onclick="selectEwallet('gopay')"
+                        class="ewallet-option border rounded-lg p-3 hover:border-green-400 flex flex-col items-center transition duration-200"
+                        data-ewallet="gopay"
+                      >
+                        <div class="w-8 h-8 bg-green-500 rounded mb-1"></div>
+                        <span class="text-sm">GoPay</span>
+                      </button>
+                      <button
+                        onclick="selectEwallet('ovo')"
+                        class="ewallet-option border rounded-lg p-3 hover:border-purple-400 flex flex-col items-center transition duration-200"
+                        data-ewallet="ovo"
+                      >
+                        <div class="w-8 h-8 bg-purple-500 rounded mb-1"></div>
+                        <span class="text-sm">OVO</span>
+                      </button>
+                      <button
+                        onclick="selectEwallet('dana')"
+                        class="ewallet-option border rounded-lg p-3 hover:border-blue-400 flex flex-col items-center transition duration-200"
+                        data-ewallet="dana"
+                      >
+                        <div class="w-8 h-8 bg-blue-500 rounded mb-1"></div>
+                        <span class="text-sm">DANA</span>
+                      </button>
+                      <button
+                        onclick="selectEwallet('shopeepay')"
+                        class="ewallet-option border rounded-lg p-3 hover:border-orange-400 flex flex-col items-center transition duration-200"
+                        data-ewallet="shopeepay"
+                      >
+                        <div class="w-8 h-8 bg-orange-500 rounded mb-1"></div>
+                        <span class="text-sm">ShopeePay</span>
+                      </button>
+                    </div>
+                    <div id="selectedEwallet" class="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg hidden">
+                      <div class="flex items-center">
+                        <i class="fas fa-check-circle text-green-600 mr-2"></i>
+                        <span class="text-green-800 font-medium"
+                          >E-Wallet terpilih: <span id="ewalletName"></span
+                        ></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="transferDetails" class="payment-detail hidden">
+                    <h4 class="font-medium mb-3">Pilih Bank</h4>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      <button
+                        onclick="selectBank('bca')"
+                        class="bank-option border rounded-lg p-3 hover:border-blue-400 flex flex-col items-center transition duration-200"
+                        data-bank="bca"
+                      >
+                        <div class="w-8 h-8 bg-blue-600 rounded mb-1"></div>
+                        <span class="text-sm">BCA</span>
+                      </button>
+                      <button
+                        onclick="selectBank('bni')"
+                        class="bank-option border rounded-lg p-3 hover:border-orange-400 flex flex-col items-center transition duration-200"
+                        data-bank="bni"
+                      >
+                        <div class="w-8 h-8 bg-orange-600 rounded mb-1"></div>
+                        <span class="text-sm">BNI</span>
+                      </button>
+                      <button
+                        onclick="selectBank('bri')"
+                        class="bank-option border rounded-lg p-3 hover:border-blue-400 flex flex-col items-center transition duration-200"
+                        data-bank="bri"
+                      >
+                        <div class="w-8 h-8 bg-blue-800 rounded mb-1"></div>
+                        <span class="text-sm">BRI</span>
+                      </button>
+                      <button
+                        onclick="selectBank('mandiri')"
+                        class="bank-option border rounded-lg p-3 hover:border-yellow-400 flex flex-col items-center transition duration-200"
+                        data-bank="mandiri"
+                      >
+                        <div class="w-8 h-8 bg-yellow-600 rounded mb-1"></div>
+                        <span class="text-sm">Mandiri</span>
+                      </button>
+                    </div>
+                    <div id="selectedBank" class="mt-3 p-3 bg-purple-50 border border-purple-200 rounded-lg hidden">
+                      <div class="flex items-center">
+                        <i class="fas fa-check-circle text-purple-600 mr-2"></i>
+                        <span class="text-purple-800 font-medium">Bank terpilih: <span id="bankName"></span></span>
+                      </div>
+                      <div class="mt-2 text-sm text-gray-600">
+                        <p><strong>Nomor Rekening:</strong> <span id="bankAccount"></span></p>
+                        <p><strong>Atas Nama:</strong> NaluriShop Official</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="codDetails" class="payment-detail hidden">
+                    <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                      <div class="flex items-start">
+                        <i class="fas fa-info-circle text-yellow-600 mt-1 mr-3"></i>
+                        <div>
+                          <h4 class="font-medium text-yellow-800 mb-1">Informasi COD</h4>
+                          <p class="text-sm text-yellow-700">
+                            Pembayaran dilakukan saat barang sampai di alamat tujuan. Pastikan Anda menyiapkan uang pas
+                            sesuai total pesanan.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Checkout Button -->
               <button
-                onclick="checkout()"
+                onclick="proceedToCheckout()"
                 id="checkoutBtn"
-                class="w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition duration-300 disabled:opacity-50"
+                class="w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
                 disabled
               >
-                Checkout
+                <i class="fas fa-shopping-cart mr-2"></i>
+                Lanjut ke Pembayaran
               </button>
             </div>
           </div>

@@ -724,50 +724,6 @@ function updateCartCount() {
   document.getElementById("cartCount").textContent = totalItems;
 }
 
-function updateCartDisplay() {
-  const container = document.getElementById("cartItems");
-  const totalElement = document.getElementById("cartTotal");
-  const checkoutBtn = document.getElementById("checkoutBtn");
-
-  if (cart.length === 0) {
-    container.innerHTML = '<p class="text-center text-gray-500">Keranjang Anda kosong</p>';
-    totalElement.textContent = "Rp 0";
-    checkoutBtn.disabled = true;
-    return;
-  }
-
-  const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-
-  container.innerHTML = cart
-    .map(
-      (item) => `
-                <div class="bg-white p-4 rounded-lg shadow-md flex items-center justify-between">
-                    <div class="flex items-center space-x-4">
-                        <img src="${item.image}" alt="${item.name}" class="w-16 h-16 object-cover rounded">
-                        <div>
-                            <h5 class="font-semibold">${item.name}</h5>
-                            <p class="text-purple-600">Rp ${item.price.toLocaleString("id-ID")}</p>
-                        </div>
-                    </div>
-                    <div class="flex items-center space-x-2">
-                        <button onclick="updateQuantity(${
-                          item.id
-                        }, -1)" class="bg-gray-200 px-2 py-1 rounded">-</button>
-                        <span class="px-3">${item.quantity}</span>
-                        <button onclick="updateQuantity(${item.id}, 1)" class="bg-gray-200 px-2 py-1 rounded">+</button>
-                        <button onclick="removeFromCart(${item.id})" class="text-red-500 ml-4">
-                            <i class="fas fa-trash"></i>
-                        </button>
-                    </div>
-                </div>
-            `
-    )
-    .join("");
-
-  totalElement.textContent = `Rp ${total.toLocaleString("id-ID")}`;
-  checkoutBtn.disabled = false;
-}
-
 function updateQuantity(productId, change) {
   const item = cart.find((item) => item.id === productId);
   if (item) {
@@ -860,3 +816,333 @@ document.getElementById("productModal").addEventListener("click", function (e) {
     closeModal();
   }
 });
+
+// CART - PAYMENT - CHECKOUT
+let selectedPaymentMethod = "";
+let selectedEwalletProvider = "";
+let selectedBankProvider = "";
+
+function selectPayment(method) {
+  selectedPaymentMethod = method;
+
+  // Reset sub-selections when changing payment method
+  selectedEwalletProvider = "";
+  selectedBankProvider = "";
+
+  // Update radio button
+  document.getElementById(method).checked = true;
+
+  // Show payment details
+  const paymentDetails = document.getElementById("paymentDetails");
+  const allDetails = document.querySelectorAll(".payment-detail");
+
+  // Hide all details first
+  allDetails.forEach((detail) => detail.classList.add("hidden"));
+
+  // Show selected payment detail
+  document.getElementById(method + "Details").classList.remove("hidden");
+  paymentDetails.classList.remove("hidden");
+
+  // Hide selection confirmations
+  document.getElementById("selectedEwallet")?.classList.add("hidden");
+  document.getElementById("selectedBank")?.classList.add("hidden");
+
+  // Reset button styling for sub-options
+  document.querySelectorAll(".ewallet-option").forEach((btn) => {
+    btn.classList.remove("border-green-500", "bg-green-50");
+    btn.classList.add("border-gray-200");
+  });
+  document.querySelectorAll(".bank-option").forEach((btn) => {
+    btn.classList.remove("border-purple-500", "bg-purple-50");
+    btn.classList.add("border-gray-200");
+  });
+
+  // Update button text based on payment method
+  updateCheckoutButton();
+}
+
+function selectEwallet(provider) {
+  selectedEwalletProvider = provider;
+
+  // Remove previous selection styling
+  document.querySelectorAll(".ewallet-option").forEach((btn) => {
+    btn.classList.remove("border-green-500", "bg-green-50");
+    btn.classList.add("border-gray-200");
+  });
+
+  // Add selection styling to chosen option
+  const selectedBtn = document.querySelector(`[data-ewallet="${provider}"]`);
+  selectedBtn.classList.remove("border-gray-200");
+  selectedBtn.classList.add("border-green-500", "bg-green-50");
+
+  // Show confirmation
+  const ewalletNames = {
+    gopay: "GoPay",
+    ovo: "OVO",
+    dana: "DANA",
+    shopeepay: "ShopeePay",
+  };
+
+  document.getElementById("ewalletName").textContent = ewalletNames[provider];
+  document.getElementById("selectedEwallet").classList.remove("hidden");
+
+  updateCheckoutButton();
+}
+
+function selectBank(bank) {
+  selectedBankProvider = bank;
+
+  // Remove previous selection styling
+  document.querySelectorAll(".bank-option").forEach((btn) => {
+    btn.classList.remove("border-purple-500", "bg-purple-50");
+    btn.classList.add("border-gray-200");
+  });
+
+  // Add selection styling to chosen option
+  const selectedBtn = document.querySelector(`[data-bank="${bank}"]`);
+  selectedBtn.classList.remove("border-gray-200");
+  selectedBtn.classList.add("border-purple-500", "bg-purple-50");
+
+  // Show confirmation with bank details
+  const bankDetails = {
+    bca: { name: "Bank Central Asia (BCA)", account: "1234567890" },
+    bni: { name: "Bank Negara Indonesia (BNI)", account: "0987654321" },
+    bri: { name: "Bank Rakyat Indonesia (BRI)", account: "1122334455" },
+    mandiri: { name: "Bank Mandiri", account: "5566778899" },
+  };
+
+  document.getElementById("bankName").textContent = bankDetails[bank].name;
+  document.getElementById("bankAccount").textContent = bankDetails[bank].account;
+  document.getElementById("selectedBank").classList.remove("hidden");
+
+  updateCheckoutButton();
+}
+
+function updateCheckoutButton() {
+  const checkoutBtn = document.getElementById("checkoutBtn");
+  let buttonText = "";
+  let canProceed = false;
+
+  if (selectedPaymentMethod && cart.length > 0) {
+    switch (selectedPaymentMethod) {
+      case "card":
+        buttonText = "Bayar dengan Kartu";
+        canProceed = true;
+        break;
+      case "ewallet":
+        if (selectedEwalletProvider) {
+          const ewalletNames = {
+            gopay: "GoPay",
+            ovo: "OVO",
+            dana: "DANA",
+            shopeepay: "ShopeePay",
+          };
+          buttonText = `Bayar dengan ${ewalletNames[selectedEwalletProvider]}`;
+          canProceed = true;
+        } else {
+          buttonText = "Pilih E-Wallet";
+          canProceed = false;
+        }
+        break;
+      case "transfer":
+        if (selectedBankProvider) {
+          const bankNames = {
+            bca: "BCA",
+            bni: "BNI",
+            bri: "BRI",
+            mandiri: "Mandiri",
+          };
+          buttonText = `Transfer ke ${bankNames[selectedBankProvider]}`;
+          canProceed = true;
+        } else {
+          buttonText = "Pilih Bank";
+          canProceed = false;
+        }
+        break;
+      case "cod":
+        buttonText = "Pesan dengan COD";
+        canProceed = true;
+        break;
+    }
+
+    checkoutBtn.innerHTML = `<i class="fas fa-credit-card mr-2"></i>${buttonText}`;
+    checkoutBtn.disabled = !canProceed;
+  } else {
+    checkoutBtn.innerHTML = '<i class="fas fa-shopping-cart mr-2"></i>Pilih Metode Pembayaran';
+    checkoutBtn.disabled = true;
+  }
+}
+
+function proceedToCheckout() {
+  if (cart.length === 0) return;
+
+  if (!selectedPaymentMethod) {
+    alert("Silakan pilih metode pembayaran terlebih dahulu!");
+    return;
+  }
+
+  // Additional validation for sub-selections
+  if (selectedPaymentMethod === "ewallet" && !selectedEwalletProvider) {
+    alert("Silakan pilih e-wallet yang akan digunakan!");
+    return;
+  }
+
+  if (selectedPaymentMethod === "transfer" && !selectedBankProvider) {
+    alert("Silakan pilih bank yang akan digunakan!");
+    return;
+  }
+
+  const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const shipping = cart.length > 0 ? 15000 : 0;
+  const tax = Math.round(subtotal * 0.11);
+  const total = subtotal + shipping + tax;
+  const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+  // Get detailed payment method info
+  let paymentInfo = "";
+  switch (selectedPaymentMethod) {
+    case "card":
+      paymentInfo = "Kartu Kredit/Debit";
+      break;
+    case "ewallet":
+      const ewalletNames = {
+        gopay: "GoPay",
+        ovo: "OVO",
+        dana: "DANA",
+        shopeepay: "ShopeePay",
+      };
+      paymentInfo = `E-Wallet (${ewalletNames[selectedEwalletProvider]})`;
+      break;
+    case "transfer":
+      const bankDetails = {
+        bca: "Bank Central Asia (BCA) - 1234567890",
+        bni: "Bank Negara Indonesia (BNI) - 0987654321",
+        bri: "Bank Rakyat Indonesia (BRI) - 1122334455",
+        mandiri: "Bank Mandiri - 5566778899",
+      };
+      paymentInfo = `Transfer Bank (${bankDetails[selectedBankProvider]})`;
+      break;
+    case "cod":
+      paymentInfo = "Bayar di Tempat (COD)";
+      break;
+  }
+
+  // Simulate payment processing
+  const loadingMessages = [
+    "Memproses pembayaran...",
+    "Menghubungkan ke gateway pembayaran...",
+    "Memverifikasi transaksi...",
+    "Menyelesaikan pesanan...",
+  ];
+
+  let messageIndex = 0;
+  const loadingInterval = setInterval(() => {
+    if (messageIndex < loadingMessages.length) {
+      console.log(loadingMessages[messageIndex]);
+      messageIndex++;
+    } else {
+      clearInterval(loadingInterval);
+
+      // Success message with detailed info
+      let successMessage = `🎉 Pembayaran Berhasil!\n\n`;
+      successMessage += `Metode Pembayaran: ${paymentInfo}\n`;
+      successMessage += `Jumlah Item: ${itemCount} produk\n`;
+      successMessage += `Subtotal: Rp ${subtotal.toLocaleString("id-ID")}\n`;
+      successMessage += `Ongkos Kirim: Rp ${shipping.toLocaleString("id-ID")}\n`;
+      successMessage += `Pajak (11%): Rp ${tax.toLocaleString("id-ID")}\n`;
+      successMessage += `Total Pembayaran: Rp ${total.toLocaleString("id-ID")}\n\n`;
+
+      if (selectedPaymentMethod === "transfer") {
+        successMessage += `Silakan transfer ke rekening yang telah dipilih.\n`;
+      } else if (selectedPaymentMethod === "cod") {
+        successMessage += `Siapkan uang pas sebesar Rp ${total.toLocaleString("id-ID")} saat barang sampai.\n`;
+      }
+
+      successMessage += `Pesanan Anda sedang diproses. Terima kasih telah berbelanja di NaluriShop!`;
+
+      alert(successMessage);
+
+      // Clear cart and reset
+      cart = [];
+      selectedPaymentMethod = "";
+      selectedEwalletProvider = "";
+      selectedBankProvider = "";
+      updateCartCount();
+      updateCartDisplay();
+
+      // Hide payment section
+      document.getElementById("paymentSection").style.display = "none";
+    }
+  }, 100);
+}
+
+// Enhanced updateCartDisplay function
+function updateCartDisplay() {
+  const container = document.getElementById("cartItems");
+  const subtotalElement = document.getElementById("subtotal");
+  const shippingElement = document.getElementById("shippingCost");
+  const taxElement = document.getElementById("taxAmount");
+  const totalElement = document.getElementById("cartTotal");
+  const checkoutBtn = document.getElementById("checkoutBtn");
+  const paymentSection = document.getElementById("paymentSection");
+
+  if (cart.length === 0) {
+    container.innerHTML = '<p class="text-center text-gray-500">Keranjang Anda kosong</p>';
+    subtotalElement.textContent = "Rp 0";
+    shippingElement.textContent = "Rp 0";
+    taxElement.textContent = "Rp 0";
+    totalElement.textContent = "Rp 0";
+    checkoutBtn.disabled = true;
+    checkoutBtn.innerHTML = '<i class="fas fa-shopping-cart mr-2"></i>Keranjang Kosong';
+    paymentSection.style.display = "none";
+    selectedPaymentMethod = "";
+    selectedEwalletProvider = "";
+    selectedBankProvider = "";
+    return;
+  }
+
+  const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const shipping = 15000; // Fixed shipping cost
+  const tax = Math.round(subtotal * 0.11); // 11% tax
+  const total = subtotal + shipping + tax;
+
+  // Update cart items display
+  container.innerHTML = cart
+    .map(
+      (item) => `
+        <div class="bg-white p-4 rounded-lg shadow-md flex items-center justify-between">
+          <div class="flex items-center space-x-4">
+            <img src="${item.image}" alt="${item.name}" class="w-16 h-16 object-cover rounded">
+            <div>
+              <h5 class="font-semibold">${item.name}</h5>
+              <p class="text-purple-600">Rp ${item.price.toLocaleString("id-ID")}</p>
+            </div>
+          </div>
+          <div class="flex items-center space-x-2">
+            <button onclick="updateQuantity(${
+              item.id
+            }, -1)" class="bg-gray-200 px-2 py-1 rounded hover:bg-gray-300">-</button>
+            <span class="px-3 font-medium">${item.quantity}</span>
+            <button onclick="updateQuantity(${
+              item.id
+            }, 1)" class="bg-gray-200 px-2 py-1 rounded hover:bg-gray-300">+</button>
+            <button onclick="removeFromCart(${item.id})" class="text-red-500 ml-4 hover:text-red-700">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+      `
+    )
+    .join("");
+
+  // Update totals
+  subtotalElement.textContent = `Rp ${subtotal.toLocaleString("id-ID")}`;
+  shippingElement.textContent = `Rp ${shipping.toLocaleString("id-ID")}`;
+  taxElement.textContent = `Rp ${tax.toLocaleString("id-ID")}`;
+  totalElement.textContent = `Rp ${total.toLocaleString("id-ID")}`;
+
+  // Show payment section and update button
+  paymentSection.style.display = "block";
+
+  updateCheckoutButton();
+}
